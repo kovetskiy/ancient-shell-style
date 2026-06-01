@@ -23,10 +23,11 @@ It is not meant for ad hoc terminal one-liners.
 
 ## Tools
 
-Ancient Shell Style expects the agent to use the real tools when available:
+Ancient Shell Style expects the agent to use the real tools:
 
 - `shellcheck` for static analysis
 - `shfmt` for formatting
+- `shdoc` for generated documentation checks
 - the target shell parser, such as `bash -n` or `dash -n`
 
 ## License

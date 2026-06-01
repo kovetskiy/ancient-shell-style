@@ -2,9 +2,9 @@
 name: ancient-shell-style
 description: >-
   Lint, format, review, document, and harden maintained Bash and shell
-  scripts with ShellCheck and shfmt. Use when asked to work on Bash, sh,
-  shell scripts, shell libraries, or to apply Ancient Shell Style. Not for
-  ad hoc one-liners unless turning them into scripts.
+  scripts with ShellCheck, shfmt, and shdoc. Use when asked to work on
+  Bash, sh, shell scripts, shell libraries, or to apply Ancient Shell
+  Style. Not for ad hoc one-liners unless turning them into scripts.
 ---
 
 # Ancient Shell Style
@@ -25,13 +25,13 @@ them into a script.
    touched file is a standalone script, a sourced
    library, or a sourced data/config fragment. Keep
    the scope tight.
-2. Make structural fixes first: wrong shell features,
-   entrypoint shape, top-level layout, constants and
-   globals, function naming and ordering, usage and
-   option parsing helpers, public function docs,
-   logging style, quoting, argv handling,
-   stdout/stderr separation, temp file handling,
-   traps, and control-flow points such as `cd`.
+2. Make structural and documentation fixes first: wrong
+   shell features, entrypoint shape, top-level layout,
+   constants and globals, function naming and ordering,
+   usage and option parsing helpers, file-level shdoc
+   docs, public function docs, logging style, quoting,
+   argv handling, stdout/stderr separation, temp file
+   handling, traps, and control-flow points such as `cd`.
 3. Before hard-coding external commands, APIs,
    redirects, or sourced local shell files, verify the
    dependency once and decide how failure should
@@ -45,10 +45,18 @@ them into a script.
 6. After each non-trivial edit batch, re-run
    formatter, linter, and a parser check such as
    `bash -n` or `dash -n`.
-7. When behavior changed, exercise at least one safe
+7. Run `shdoc` for every touched maintained script or
+   shell library. Read the generated Markdown and fix
+   broken or misleading docs, missing sections, bad
+   anchors, or misplaced tags before finishing.
+8. When behavior changed, exercise at least one safe
    happy path and each touched mode, fallback, or
    cleanup path that matters.
-8. When the script has risky areas such as `eval`,
+9. In final notes, include whether `shdoc` passed. If
+   the repo has no destination for generated docs,
+   suggest an output command instead of inventing a
+   path silently.
+10. When the script has risky areas such as `eval`,
    background jobs, or unusual shell behavior, call
    them out explicitly in the final notes.
 
@@ -94,12 +102,20 @@ them into a script.
   them into the script.
 - If a file sources local shell files, prefer
   `shellcheck -x` with the actual shell.
-- Document exposed reusable functions with shdoc-style
+- Treat `shdoc` as required verification for
+  maintained scripts and shell libraries.
+- Add file-level shdoc docs to maintained script and
+  library files.
+- Document exposed reusable functions with shdoc
   annotations placed directly above the function.
 - Use shdoc tags in the right place: file-level tags
   at file top, function tags above functions.
 - Keep internal helpers undocumented unless the same
-  style is needed with `@internal`.
+  style is needed with `@internal`. Never leave a bare
+  `@internal`; attach it to a real docblock for the
+  internal function.
+- Run `shdoc` and inspect the generated Markdown
+  before finishing shell docs work.
 - Keep stdout for data and stderr for diagnostics.
 - Prefer a named `:cleanup()` helper over long inline
   trap bodies.
@@ -132,19 +148,28 @@ them into a script.
 
 ## Reference
 
-Use ShellCheck for static analysis and shfmt for
-layout. They complement each other. They do not
-replace a design review.
+Use ShellCheck for static analysis, shfmt for layout,
+and shdoc for documentation verification. They
+complement each other. They do not replace a design
+review.
 
 ### Recommended pass
 
-Pick the dialect first, then run both tools with that
+Pick the dialect first, then run the tools with that
 dialect.
 
 ```bash
 shfmt -ln bash -w script.sh
 shellcheck --shell=bash script.sh
+bash -n script.sh
+./script.sh --help >/dev/null
+shdoc script.sh >/tmp/script.md
 ```
+
+Read the generated Markdown before calling the docs
+done. Fix the source annotations when the output has
+missing file docs, missing functions, malformed
+sections, wrong anchors, or misleading contract text.
 
 If the script sources local files and you want
 ShellCheck to follow them:
@@ -157,14 +182,6 @@ Preview formatter changes without writing:
 
 ```bash
 shfmt -ln bash -d script.sh
-```
-
-Finish with a parser check and a safe smoke test
-through the real entrypoint:
-
-```bash
-bash -n script.sh
-./script.sh --help >/dev/null
 ```
 
 Use the actual shell in the parser check. If you
@@ -449,6 +466,30 @@ indent_style = space
 indent_size = 4
 shell_variant = bash
 switch_case_indent = true
+```
+
+### shdoc
+
+Run shdoc on every touched maintained script or shell
+library after documentation changes:
+
+```bash
+shdoc script.sh >/tmp/script.md
+```
+
+Then read the generated Markdown. Verify the file
+title, brief, overview, function index, arguments,
+options, stdin/stdout/stderr notes, exit codes, and
+see-also links match the source contract. Fix source
+tags, not generated Markdown, unless you are updating
+the committed generated reference file.
+
+If the project already has a docs target or reference
+file, regenerate it. If not, suggest an output path in
+the final notes, such as:
+
+```bash
+shdoc script.sh > REFERENCE.md
 ```
 
 ## Reusable shell script rules
@@ -826,24 +867,31 @@ wait "$pid"
 Do not let success paths leak background processes or
 hide async failures.
 
-### 16. Document public shell API in source
+### 16. Document maintained shell API in source
 
-When a shell file exposes reusable functions, put the
-API docs directly above the function using shdoc-style
-annotations.
+A maintained shell script or library is not complete
+without shdoc docs that `shdoc` can render cleanly.
+Put a file-level block near the top of scripts and
+libraries, and put API docs directly above exposed
+reusable functions.
 
 Prefer documenting the contract:
 
 - `@description` for behavior
 - `@arg` or `@noargs` for the call shape
-- `@stdout` when stdout is part of the contract
+- `@option` for flags accepted by a function
+- `@stdin`, `@stdout`, or `@stderr` when streams are
+  part of the contract
 - `@exitcode` when non-zero codes are meaningful
 - `@see` for related functions
-- `@internal` for hidden helpers when the same style
-  is still useful internally
+- `@internal` only when a hidden helper needs the same
+  doc style internally
 
 Do not force full doc blocks onto tiny private
-helpers that are obvious from local context.
+helpers that are obvious from local context. When an
+internal helper is documented, include a real docblock
+with `@internal` so shdoc consumes it with that
+function.
 
 ### 17. Gate debug logging and keep wording literal
 
@@ -871,7 +919,8 @@ instance, or operation kind, such as `[build]`,
 
 ### 18. Test behavior, not only lint output
 
-ShellCheck and shfmt are necessary, not sufficient.
+ShellCheck, shfmt, and shdoc are necessary, not
+sufficient.
 When a script depends on external commands or remote
 endpoints, probe those dependencies separately once
 before you bake the assumption into the code. Also
@@ -911,10 +960,14 @@ Also test the behavior users depend on:
 - Non-trivial CLIs have `:usage()` or `:help()` and a
   dedicated parse helper.
 - Locals are declared early in larger functions.
+- Maintained scripts and libraries have file-level
+  shdoc docs.
 - Public reusable functions are documented in source
   when they form part of the shell API.
 - shdoc tags are used in the right place; file-level
   `@example` blocks are not invented.
+- No bare `@internal` block can leak into the next
+  public function.
 - Quotes and argv handling are safe.
 - Stdout and stderr have separate roles.
 - Cleanup uses named helpers and traps when needed.
@@ -927,9 +980,14 @@ Also test the behavior users depend on:
 - Suppressions are narrow and local.
 - ShellCheck fixes were reviewed semantically, not
   applied mechanically.
-- `shellcheck` and `shfmt` were re-run after edits.
+- `shellcheck`, `shfmt`, parser checks, and `shdoc`
+  were re-run after edits.
+- Generated Markdown from `shdoc` was inspected and
+  fixed at the source when needed.
 - Touched modes or fallbacks were exercised, not only
   linted.
+- Generated docs were updated, or final notes suggest
+  where to write them.
 
 ## Documentation and logging style
 
@@ -938,17 +996,22 @@ making the code pass ShellCheck, but also about
 making the shell API and runtime output readable and
 consistent.
 
-### 1. Document exposed functions in source
+### 1. Document maintained shell files in source
+
+For maintained scripts and shell libraries, put a
+small file-level shdoc block near the top. Treat it as
+the public description that generated docs will show.
+
+```bash
+# @file mytool
+# @brief Synchronize project state across hosts.
+# @description
+#   Provides sync, status, and cleanup helpers.
+```
 
 For reusable shell APIs, put function documentation
 immediately above the function it describes. Treat the
 comment block as part of the function contract.
-
-This follows the style consumed by `shdoc`.
-
-Prefer documenting exposed or reusable functions. Do
-not write full public-style docs for every tiny
-internal helper.
 
 Good:
 
@@ -971,14 +1034,24 @@ Internal helper, hidden from generated docs:
 
 ```bash
 # @internal
+# @description Prepare sync state.
+# @noargs
 :sync:prepare() {
     :
 }
 ```
 
+Do not use a bare `@internal` line. Pair it with a
+docblock that shdoc can consume for that function.
+
+After editing docs, run `shdoc` and read the generated
+Markdown. A wrong heading, missing function, broken
+section, or misleading contract means the source tags
+are wrong.
+
 ### 2. Use shdoc tags deliberately
 
-Useful tags from the `shdoc` style:
+Use tags that shdoc renders:
 
 File-level tags:
 
@@ -990,28 +1063,37 @@ Function-level tags:
 
 - `@description` for the main behavior
 - `@example` for a real usage example
+- `@option` for accepted flags
 - `@arg` for positional arguments
 - `@noargs` when no arguments are expected
+- `@set` for variables set as part of the API
+- `@stdin`, `@stdout`, and `@stderr` for stream
+  contracts
 - `@exitcode` for meaningful return codes
-- `@stdout` for contractually useful output
-- `@see` for related functions
+- `@see` for related functions or references
 - `@internal` to keep helper docs out of the public
   reference
+- `@deprecated` for deprecated functions
+
+Grouping tag:
+
+- `@section` for grouping related functions in the
+  generated reference
 
 Do not put function-only tags such as `@example` at
-file top.
+file top. Do not invent tags for public docs; shdoc
+output is the verification source.
 
-Use the tags only when they add contract value. Do
-not write noisy pseudo-docs for obvious one-line
-helpers.
+Use tags only when they add contract value. Do not
+write noisy pseudo-docs for obvious one-line helpers.
 
 ### 3. Prefer contract details over narration
 
 The best shell docs answer these questions fast:
 
 - what the function does
-- what arguments it expects
-- what it prints to stdout
+- what arguments or options it expects
+- what it reads from stdin or prints to stdout/stderr
 - which exit codes matter
 - which related function to look at next
 
@@ -1034,18 +1116,10 @@ Over this:
 
 ### 4. Keep file-level docs in the same style
 
-When a shell file acts as a library or stable command
-surface, use a small file-level block at the top.
-
-```bash
-# @file mytool
-# @brief Synchronize project state across hosts.
-# @description
-#   Provides sync, status, and cleanup helpers.
-```
-
-This keeps generated docs close to the implementation
-instead of duplicating them by hand elsewhere.
+Every maintained shell script or stable library should
+have a small file-level block at the top. This keeps
+generated docs close to the implementation instead of
+duplicating them by hand elsewhere.
 
 ### 5. Keep top-level help and docs intentional
 
@@ -1167,12 +1241,15 @@ callers capture data without scraping logs.
 
 ### Documentation and logging checklist
 
+- Maintained scripts and libraries have file-level
+  shdoc docs.
 - Exposed functions are documented directly above the
   function when they form part of the API.
-- shdoc tags describe arguments, stdout, and exit
-  codes when those are part of the contract.
+- shdoc tags describe arguments, options, streams, and
+  exit codes when those are part of the contract.
+- `shdoc` was run and generated Markdown was inspected.
 - Internal helpers are either undocumented or marked
-  `@internal`.
+  with `@internal` in a complete docblock.
 - CLI help is centralized in `:usage()` or `:help()`
   when the script is non-trivial.
 - Log lines describe actions, waits, state changes,
