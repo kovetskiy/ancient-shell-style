@@ -1,13 +1,13 @@
 ---
 name: ancient-shell-style
 description: >-
-  Lint, format, review, document, and harden maintained Bash and shell
-  scripts with ShellCheck, shfmt, and shdoc. Use when asked to work on
-  Bash, sh, shell scripts, shell libraries, or to apply Ancient Shell
-  Style. Not for ad hoc one-liners unless turning them into scripts.
+  Lint, format, test, review, document, and harden maintained Bash and shell
+  scripts with ShellCheck, shfmt, shdoc, and test-runner.bash. Use for Bash,
+  sh, shell scripts, shell libraries, shell tests, or turning one-liners into
+  maintained scripts.
 ---
 
-# Ancient Shell Style
+# Shell Style
 
 ## Scope
 
@@ -15,6 +15,11 @@ Use this workflow when the user asks to work on a
 maintained Bash, sh, or shell script, a sourced
 shell library, or a shell fragment that is about to
 become a maintained script file.
+
+Use it for Bash tests too. For Bash code, `test-runner.bash`
+is the right default for unit, CLI, library, integration,
+regression, and harness self-tests unless an existing repo
+wrapper already owns the suite.
 
 Not for ad hoc one-liners unless the task is to turn
 them into a script.
@@ -49,7 +54,10 @@ them into a script.
    shell library. Read the generated Markdown and fix
    broken or misleading docs, missing sections, bad
    anchors, or misplaced tags before finishing.
-8. When behavior changed, exercise at least one safe
+8. When behavior changed, test through the repository
+   shell harness. For new Bash suites, use
+   `test-runner.bash` with `tests.sh`; do not invent
+   ad hoc assertion scripts. Exercise at least one safe
    happy path and each touched mode, fallback, or
    cleanup path that matters.
 9. In final notes, include whether `shdoc` passed. If
@@ -134,6 +142,15 @@ them into a script.
 - Re-run a parser check with the actual shell before
   finishing.
 - Keep suppressions narrow, local, and justified.
+- For Bash behavior tests, use `test-runner.bash` as
+  the default wrapper and `tests.sh` assertions under it.
+- Do not introduce Bats, shunit2, raw loops, or one-off
+  assertion scripts unless that is already the repository
+  harness or the user explicitly asked to replace it.
+- Keep shared imports, setup, teardown, temp dirs,
+  fixtures, custom suite options, and progress wiring in
+  the test-runner wrapper/setup, not duplicated in each
+  testcase.
 - Test touched modes when safe, not only the easiest
   happy path.
 - No decorative banners or separator noise in script
@@ -152,6 +169,15 @@ Use ShellCheck for static analysis, shfmt for layout,
 and shdoc for documentation verification. They
 complement each other. They do not replace a design
 review.
+
+Testing policy is in [references/tests.md](references/tests.md).
+The imported shell package catalog is in
+[references/imports.md](references/imports.md). Read
+the package catalog and the vendored package docs under
+`vendor.bash/github.com/reconquest/...` before adding or
+changing `import:use` calls, `vendor.bash/` dependencies,
+test helper packages, or shell package mentions. Preserve
+an existing working harness unless asked to migrate it.
 
 ### Recommended pass
 
@@ -984,6 +1010,13 @@ Also test the behavior users depend on:
   were re-run after edits.
 - Generated Markdown from `shdoc` was inspected and
   fixed at the source when needed.
+- Bash behavior tests use the repository's
+  `test-runner.bash`/`tests.sh` harness, or final notes
+  explain why an existing non-test-runner harness was
+  preserved.
+- Test setup, teardown, fixtures, temp dirs, custom
+  runner options, and progress hooks are centralized
+  instead of duplicated in testcase files.
 - Touched modes or fallbacks were exercised, not only
   linted.
 - Generated docs were updated, or final notes suggest

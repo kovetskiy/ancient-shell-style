@@ -1,9 +1,6 @@
-# Ancient Shell Style
+# Shell Style
 
-Ancient Shell Style is an Agent Skill for maintained Bash and shell scripts. It
-teaches an agent the local taste: small files, honest shell dialects,
-colon-namespaced helpers, and modern tools handled with inherited suspicion.
-`shfmt`, ShellCheck, and shdoc are welcome here. They are not in charge.
+Conventions for maintained shell scripts.
 
 ## Quick start
 
@@ -15,51 +12,16 @@ Then ask your agent to use the skill when reviewing or changing a maintained
 shell file:
 
 ```text
-Use Ancient Shell Style to review this Bash script.
+Review this Bash script using the shell style conventions.
 ```
 
-For global install flags, target-agent flags, or whatever fresh ritual the CLI
-requires today, run:
+For install or target-agent options, run:
 
 ```bash
 npx skills --help
 ```
 
-## Hello world, regrettably
-
-Create a tiny maintained script:
-
-```bash
-cat > hello <<'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-
-:main() {
-    local name
-
-    name=${1:-world}
-    printf 'hello, %s\n' "$name"
-}
-
-:main "$@"
-EOF
-
-chmod +x hello
-./hello ancient-shell-style
-```
-
-Expected output:
-
-```text
-hello, ancient-shell-style
-```
-
-Now give it to an agent with Ancient Shell Style enabled. A useful first review
-should check the script role, entrypoint, quoting, stdout/stderr split, parser
-validity, formatting, and ShellCheck output. Yes, even for hello world. The
-shell punishes confidence at every scale.
-
-## When to use it
+## Scope
 
 Use this skill for:
 
@@ -67,37 +29,42 @@ Use this skill for:
 - sourced shell libraries
 - shell fragments that are becoming maintained files
 - public shell APIs that need generated `shdoc` documentation
+- Bash tests using `test-runner.bash` with `tests.sh`
 
-Do not use it for disposable terminal one-liners unless the job is to turn the
-one-liner into a script. A one-liner is allowed to die young.
+Do not use it for disposable terminal one-liners unless the task is to turn
+the one-liner into a maintained script.
 
-## What the skill asks the agent to do
+## Agent workflow
 
-Ancient Shell Style pushes an agent to:
+The skill tells an agent to:
 
 - identify the shell dialect before editing
-- distinguish executable scripts from sourced libraries
+- distinguish executable scripts from sourced libraries and data fragments
 - keep top-level script shape readable
 - prefer `:main`, `:usage`, `:cleanup`, and colon namespaces when they fit
 - quote expansions unless splitting or globbing is intentional
 - keep stdout for data and stderr for diagnostics
-- run `shfmt`, `shellcheck`, parser checks, and `shdoc` when relevant
-- preserve deliberate dynamic Bash instead of replacing it with generic-looking
-  safety theater
+- verify external commands, endpoints, and sourced files before hard-coding
+  assumptions
+- run `shfmt`, ShellCheck, parser checks, and `shdoc` when relevant
+- inspect generated shdoc Markdown before finishing documentation work
+- test behavior through `test-runner.bash` with `tests.sh`, or through the
+  repository's existing shell harness when migration is not in scope
+
+Testing policy is in [`references/tests.md`](references/tests.md).
+Imported shell package roles and the `vendor.bash/` documentation convention
+are in [`references/imports.md`](references/imports.md).
 
 ## Requirements
 
-The skill expects the real tools to be available when they apply:
+Install the tools and vendored libraries that apply to the target repository:
 
 - `shellcheck` for static analysis
 - `shfmt` for formatting
 - `shdoc` for generated shell API documentation
 - the target shell parser, such as `bash -n` or `dash -n`
-
-## Status
-
-Experimental but usable. It is mostly a taste-preserving review workflow, not a
-magic wand. The wand was tried; it was just another shell script.
+- vendored `test-runner.bash`, `tests.sh`, and `import.bash` when adding
+  Bash behavior tests
 
 ## License
 
