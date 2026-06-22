@@ -203,13 +203,19 @@ vendor.bash/github.com/reconquest/test-runner.bash/
 vendor.bash/github.com/reconquest/tests.sh/
 ```
 
-Bootstrap `import.bash` first:
+Bootstrap the vendor dependencies with submodules unless
+the repository already documents a different dependency
+mechanism:
 
 ```bash
 suite=tests
 mkdir -p "$suite/testcases"
 git submodule add https://github.com/reconquest/import.bash \
     vendor.bash/github.com/reconquest/import.bash
+git submodule add https://github.com/reconquest/test-runner.bash \
+    vendor.bash/github.com/reconquest/test-runner.bash
+git submodule add https://github.com/reconquest/tests.sh \
+    vendor.bash/github.com/reconquest/tests.sh
 touch "$suite/setup.sh" "$suite/teardown.sh"
 ```
 
@@ -218,24 +224,13 @@ the repository already has an explicit non-directory
 dependency mechanism. Do not use Go's vendor directory for
 shell libraries; it conflicts with Go vendoring.
 
-Add direct harness dependencies as submodules or let
-`import:use` fetch them during the first wrapper run,
-according to repository policy:
-
-```bash
-git submodule add https://github.com/reconquest/test-runner.bash \
-    vendor.bash/github.com/reconquest/test-runner.bash
-
-# If the repository vendors transitive dependencies explicitly:
-git submodule add https://github.com/reconquest/tests.sh \
-    vendor.bash/github.com/reconquest/tests.sh
-```
-
 Vendor harness dependencies under the repository in
 `vendor.bash/`. If the repository has a `vendor.bash/bootstrap`
-command, use it. If it does not use submodules, clone the
-public upstreams into the same `vendor.bash/` paths and
-document that bootstrap choice.
+command, use it instead of submodule commands. If local policy
+does not use submodules, clone the public upstreams into the
+same `vendor.bash/` paths and document that bootstrap choice.
+Do not rely on a developer's global packages or another local
+checkout.
 
 A new suite wrapper must work from any current directory:
 

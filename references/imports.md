@@ -10,6 +10,11 @@ packages with `import.bash` or vendors them under
   exact `import:use` strings.
 - Put shell packages under `vendor.bash/`, not Go's `vendor/`
   directory.
+- For missing shell packages in a repository that uses
+  submodules or has no documented alternative, bootstrap
+  them with `git submodule add` from the public upstream URL
+  into the matching `vendor.bash/github.com/reconquest/`
+  path.
 - Source `import.bash` once in the suite wrapper or shared
   setup, then load direct dependencies from there.
 - Keep shared imports in setup or the runner wrapper, not in
@@ -36,8 +41,15 @@ vendor.bash/github.com/reconquest/<package>/REFERENCE.md
 This reference is the orientation map; the vendored docs are
 the detailed API reference for the exact version in use. If a
 needed package or its docs are missing, bootstrap or update the
-`vendor.bash/` dependency according to repository policy before
-depending on upstream-only behavior.
+`vendor.bash/` dependency first. The default command shape is:
+
+```bash
+git submodule add https://github.com/reconquest/<package> \
+    vendor.bash/github.com/reconquest/<package>
+```
+
+Use another method only when local repository policy documents
+it.
 
 ## Core loader and harness packages
 

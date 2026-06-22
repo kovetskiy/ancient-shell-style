@@ -55,11 +55,16 @@ them into a script.
    broken or misleading docs, missing sections, bad
    anchors, or misplaced tags before finishing.
 8. When behavior changed, test through the repository
-   shell harness. For new Bash suites, use
-   `test-runner.bash` with `tests.sh`; do not invent
-   ad hoc assertion scripts. Exercise at least one safe
-   happy path and each touched mode, fallback, or
-   cleanup path that matters.
+   shell harness. For new Bash suites, read the
+   `references/tests.md` bootstrap section, then add
+   `import.bash`, `test-runner.bash`, and required
+   `tests.sh` packages under
+   `vendor.bash/github.com/reconquest/` with
+   `git submodule add` unless the repository documents a
+   different dependency mechanism. Use `test-runner.bash`
+   with `tests.sh`; do not invent ad hoc assertion
+   scripts. Exercise at least one safe happy path and each
+   touched mode, fallback, or cleanup path that matters.
 9. In final notes, include whether `shdoc` passed. If
    the repo has no destination for generated docs,
    suggest an output command instead of inventing a
@@ -144,6 +149,15 @@ them into a script.
 - Keep suppressions narrow, local, and justified.
 - For Bash behavior tests, use `test-runner.bash` as
   the default wrapper and `tests.sh` assertions under it.
+- When a Bash test harness is missing, bootstrap the
+  harness dependencies as repository-owned vendored
+  packages before writing tests. Default to
+  `git submodule add https://github.com/reconquest/<package>`
+  `vendor.bash/github.com/reconquest/<package>` for
+  `import.bash`, `test-runner.bash`, and direct harness
+  packages unless local policy documents another method.
+  Do not search for or copy packages from another local
+  checkout.
 - Do not introduce Bats, shunit2, raw loops, or one-off
   assertion scripts unless that is already the repository
   harness or the user explicitly asked to replace it.
@@ -170,10 +184,11 @@ and shdoc for documentation verification. They
 complement each other. They do not replace a design
 review.
 
-Testing policy is in [references/tests.md](references/tests.md).
-The imported shell package catalog is in
-[references/imports.md](references/imports.md). Read
-the package catalog and the vendored package docs under
+Testing policy and new-harness bootstrap commands are in
+[references/tests.md](references/tests.md). The imported
+shell package catalog is in
+[references/imports.md](references/imports.md). Read both
+references and the vendored package docs under
 `vendor.bash/github.com/reconquest/...` before adding or
 changing `import:use` calls, `vendor.bash/` dependencies,
 test helper packages, or shell package mentions. Preserve
