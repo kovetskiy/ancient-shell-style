@@ -12,7 +12,7 @@ Then ask your agent to use the skill when reviewing or changing a maintained
 shell file:
 
 ```text
-Review this Bash script using the shell style conventions.
+Review this Bash script using the ancient-shell-style skill.
 ```
 
 For install or target-agent options, run:
@@ -46,8 +46,8 @@ The skill tells an agent to:
 - keep stdout for data and stderr for diagnostics
 - verify external commands, endpoints, and sourced files before hard-coding
   assumptions
-- run `shfmt`, ShellCheck, parser checks, and `shdoc` when relevant
-- inspect generated shdoc Markdown before finishing documentation work
+- run `shfmt`, ShellCheck, parser checks, and `shdoc` on every touched
+  maintained script or shell library
 - test behavior through `test-runner.bash` with `tests.sh`, or through the
   repository's existing shell harness when migration is not in scope
 
@@ -65,7 +65,3 @@ Install the tools and vendored libraries that apply to the target repository:
 - the target shell parser, such as `bash -n` or `dash -n`
 - vendored `test-runner.bash`, `tests.sh`, and `import.bash` when adding
   Bash behavior tests
-
-## License
-
-MIT. See [LICENSE](LICENSE).
